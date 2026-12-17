@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZecTopUpBNB — fund a BNB wallet with shielded ZEC</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+  label{display:block;margin:.8rem 0 .2rem;font-weight:600}
+  input{width:100%;padding:.5rem;box-sizing:border-box}
+  button{margin:1rem .5rem 0 0;padding:.6rem 1.2rem;cursor:pointer}
+  #status{white-space:pre-wrap;background:#f4f4f4;padding:1rem;margin-top:1rem;border-radius:8px}
+  .note{color:#555;font-size:.9rem}
+</style>
+<script type="importmap">
+{"imports":{"@noir-wallet/sdk":"https://esm.sh/@noir-wallet/sdk@2.0.0"}}
+</script>
+</head>
+<body>
+<h1>ZecTopUpBNB</h1>
+<p>Fund a BNB Chain wallet with a <strong>shielded ZEC payment</strong> via Noir Wallet.
+The private memo — visible only to the recipient — carries your BNB payout address,
+so the public Zcash chain reveals neither payer, amount, nor destination.</p>
+<p class="note">Testnet demo: install Noir Wallet, set Developer Settings to
+<strong>Testnet Mode</strong>, and use testnet ZEC (TAZ, no value) from a faucet.
+Settlement on BNB Chain is done by the treasury after reading the memo;
+this page is not an automatic bridge and never asks for keys or seed phrases.</p>
+
+<label for="treasury">Treasury shielded address (utest1…)</label>
+<input id="treasury" placeholder="utest1…" autocomplete="off">
+<label for="amount">Amount (ZEC, decimal string)</label>
+<input id="amount" value="0.01" autocomplete="off">
+<label for="bsc">BNB Chain payout address (0x…)</label>
+<input id="bsc" placeholder="0x…" autocomplete="off">
+
+<button id="connect">Connect Noir Wallet</button>
+<button id="pay">Pay shielded invoice</button>
+<div id="status">Not connected.</div>
+
+<script type="module">
+import { createInvoice } from "./src/invoice.mjs";
+import { connect, payInvoice, shieldedBalance } from "./src/noir.mjs";
+
+const status = document.getElementById("status");
+const show = (msg) => { status.textContent = msg; };
+
+document.getElementById("connect").addEventListener("click", async () => {
+  try {
+    const conn = await connect();
+    const bal = await shieldedBalance();
+    show(`Connected.\nShielded: ${conn.shielded}\nShielded balance: ${bal.shielded ?? "?"} ZEC`);
+  } catch (e) { show(`Connect failed: ${e.message}`); }
+});
+
+document.getElementById("pay").addEventListener("click", async () => {
+  try {
+    const invoice = createInvoice({
+      invoiceId: "inv-" + Date.now().toString(36),
+      treasuryShielded: document.getElementById("treasury").value.trim(),
+      amountZec: document.getElementById("amount").value.trim(),
+      bscAddress: document.getElementById("bsc").value.trim(),
+      expectedNetwork: "testnet",
+    });
+    show(`Invoice ${invoice.invoiceId}\nMemo (private): ${invoice.memo}\nApprove in Noir Wallet…`);
+    const txid = await payInvoice(invoice);
+    show(`Paid shielded.\nInvoice: ${invoice.invoiceId}\nZcash txid: ${txid}\nBNB payout address: ${invoice.bscAddress}`);
+  } catch (e) { show(`Payment failed: ${e.message}`); }
+});
+</script>
+</body>
+</html>

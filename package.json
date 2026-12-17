@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@noir-wallet/sdk": "2.0.0"
+  },
+  "description": "Fund a BNB Chain wallet with a shielded ZEC payment via Noir Wallet; private memo carries the BNB payout address.",
+  "name": "zec-topup-bnb",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/invoice.test.mjs test/faucet.test.mjs",
+    "claim:taz": "node scripts/claim-taz.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

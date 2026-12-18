@@ -39,13 +39,15 @@ this page is not an automatic bridge and never asks for keys or seed phrases.</p
 
 <script type="module">
 import { createInvoice } from "./src/invoice.mjs";
-import { connect, payInvoice, shieldedBalance } from "./src/noir.mjs";
+// Noir SDK is loaded lazily on click, so the invoice core (and its private
+// memo) works even before/without the wallet extension or SDK CDN.
 
 const status = document.getElementById("status");
 const show = (msg) => { status.textContent = msg; };
 
 document.getElementById("connect").addEventListener("click", async () => {
   try {
+    const { connect, shieldedBalance } = await import("./src/noir.mjs");
     const conn = await connect();
     const bal = await shieldedBalance();
     show(`Connected.\nShielded: ${conn.shielded}\nShielded balance: ${bal.shielded ?? "?"} ZEC`);
@@ -53,8 +55,9 @@ document.getElementById("connect").addEventListener("click", async () => {
 });
 
 document.getElementById("pay").addEventListener("click", async () => {
+  let invoice;
   try {
-    const invoice = createInvoice({
+    invoice = createInvoice({
       invoiceId: "inv-" + Date.now().toString(36),
       treasuryShielded: document.getElementById("treasury").value.trim(),
       amountZec: document.getElementById("amount").value.trim(),
@@ -62,9 +65,13 @@ document.getElementById("pay").addEventListener("click", async () => {
       expectedNetwork: "testnet",
     });
     show(`Invoice ${invoice.invoiceId}\nMemo (private): ${invoice.memo}\nApprove in Noir Wallet…`);
+    const { payInvoice } = await import("./src/noir.mjs");
     const txid = await payInvoice(invoice);
     show(`Paid shielded.\nInvoice: ${invoice.invoiceId}\nZcash txid: ${txid}\nBNB payout address: ${invoice.bscAddress}`);
-  } catch (e) { show(`Payment failed: ${e.message}`); }
+  } catch (e) {
+    show((invoice ? `Invoice ${invoice.invoiceId}\nMemo (private): ${invoice.memo}\n` : "")
+      + `Payment failed: ${e.message}`);
+  }
 });
 </script>
 </body>
